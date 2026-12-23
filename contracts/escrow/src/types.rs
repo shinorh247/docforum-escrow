@@ -199,6 +199,47 @@ pub struct CreateItem {
     pub refund_after: Option<u64>,
 }
 
+/// All optional creation-time configuration for `create_escrow_with_options`
+/// (issue #292). Every existing creation entry point is a specialisation of
+/// this struct; the options-struct path is the only one that can combine any
+/// valid set of opt-ins (fee + quorum, acceptance + fee, acceptance +
+/// `release_not_before`, `notify_payee` + acceptance, ...) in a single call.
+///
+/// Fields mirror the named arguments of the legacy entry points exactly, so
+/// each validation in `create_escrow_inner` runs once, in the existing order.
+/// `releasers`/`threshold` are required: a single-releaser escrow passes a
+/// one-element set with threshold 1. `refund_to` defaults to `payer` when
+/// `None`, matching every other creation path.
+#[contracttype]
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct EscrowOptions {
+    /// Addresses permitted to settle this escrow; see docs/adr/0007 for
+    /// M-of-N sets. Must be non-empty, at most `MAX_RELEASERS`, with no
+    /// duplicates and no contract self-address.
+    pub releasers: Vec<Address>,
+    /// How many distinct addresses from `releasers` must authorize one
+    /// settlement. `>= 1` and `<= releasers.len()`.
+    pub threshold: u32,
+    /// Optional deadline (unix seconds) after which `refund` opens to
+    /// anyone — still only to `refund_to`. `None` means no timeout.
+    pub refund_after: Option<u64>,
+    /// Earliest ledger timestamp at which release is allowed. Must not be
+    /// in the past and must not be after `refund_after`.
+    pub release_not_before: Option<u64>,
+    /// If true, invoke the contract payee's `on_escrow_released` hook after
+    /// the payout transfer.
+    pub notify_payee: bool,
+    /// Whether release requires the payee's explicit acceptance.
+    pub requires_acceptance: bool,
+    /// Where every refund path sends the funds. `None` defaults to `payer`.
+    pub refund_to: Option<Address>,
+    /// Optional protocol fee recipient, paid at release (never on refund).
+    pub fee_recipient: Option<Address>,
+    /// Fee rate in basis points (capped at `MAX_FEE_BPS`). Must be given
+    /// together with `fee_recipient` or not at all.
+    pub fee_bps: Option<u32>,
+}
+
 /// A stream vests linearly from `start` through `end`; an optional cliff
 /// delays availability until its timestamp.
 #[contracttype]

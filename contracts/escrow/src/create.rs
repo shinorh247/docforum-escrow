@@ -395,4 +395,48 @@ impl EscrowContract {
             .set(&DataKey::TotalAmount(id), &amount);
         Ok(id)
     }
+
+    /// One additive creation entry point that accepts every opt-in combination
+    /// the legacy `create_escrow*` functions support individually (issue #292).
+    ///
+    /// `opts` carries the releaser set + threshold, `refund_after`,
+    /// `release_not_before`, `notify_payee`, `requires_acceptance`,
+    /// `refund_to` and the protocol-fee pair. Every combination that is valid
+    /// on its own is valid here too, and every combination that is unsafe
+    /// (e.g. `release_not_before` after `refund_after`) keeps its existing
+    /// error. The call routes through `create_escrow_inner`, so pause,
+    /// allowlist, fee, releaser-set and time checks run once, in the existing
+    /// order.
+    ///
+    /// Existing creation functions are unchanged; this supersedes them for new
+    /// callers that need more than one opt-in at once.
+    pub fn create_escrow_with_options(
+        env: Env,
+        payer: Address,
+        payee: Address,
+        token: Address,
+        amount: i128,
+        condition_ref: String,
+        opts: EscrowOptions,
+    ) -> Result<u64, Error> {
+        Self::create_escrow_inner(
+            &env,
+            payer,
+            payee,
+            token,
+            amount,
+            condition_ref,
+            opts.releasers,
+            opts.threshold,
+            opts.refund_after,
+            opts.notify_payee,
+            opts.requires_acceptance,
+            opts.refund_to,
+            opts.release_not_before,
+            opts.fee_recipient,
+            opts.fee_bps,
+            None,
+            false,
+        )
+    }
 }

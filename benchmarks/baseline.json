@@ -47,6 +47,10 @@
       "cpu_instructions": 683299,
       "memory_bytes": 242328
     },
+    "create_escrow_with_options": {
+      "cpu_instructions": 682879,
+      "memory_bytes": 230548
+    },
     "create_escrows": {
       "cpu_instructions": 8960447,
       "memory_bytes": 2116299

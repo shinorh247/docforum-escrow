@@ -368,6 +368,36 @@ fn profile_once() -> std::vec::Vec<Measurement> {
         );
     }));
 
+    // Worst-case options struct: a two-of-three quorum, the longest condition
+    // reference, a refund deadline, a release-not-before gate, payee callback,
+    // acceptance required, an explicit refund destination and the maximum fee.
+    let f = fixture();
+    let releasers = f.ten_releasers();
+    let condition_ref = f.long_ref();
+    let refund_to = Address::generate(&f.env);
+    let fee_recipient = Address::generate(&f.env);
+    let opts = docforum_escrow::EscrowOptions {
+        releasers: releasers.clone(),
+        threshold: MAX_RELEASERS,
+        refund_after: Some(u64::MAX),
+        release_not_before: Some(1),
+        notify_payee: true,
+        requires_acceptance: true,
+        refund_to: Some(refund_to),
+        fee_recipient: Some(fee_recipient),
+        fee_bps: Some(MAX_FEE_BPS),
+    };
+    measurements.push(measure("create_escrow_with_options", &f.env, || {
+        f.client.create_escrow_with_options(
+            &f.payer,
+            &f.payee,
+            &f.token,
+            &1_000,
+            &condition_ref,
+            &opts,
+        );
+    }));
+
     // Largest supported split: eight distinct recipients, maximum fee,
     // maximum condition_ref, a refund deadline and the first-payee callback.
     let f = fixture();
